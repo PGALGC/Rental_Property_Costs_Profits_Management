@@ -3497,34 +3497,69 @@
                 html += `<tr><td colspan="4" style="text-align: center; color: var(--secondary-color); padding: 6px; font-size: 10px;">No other income</td></tr>`;
             }
             
-            // EXPENSES SECTION - Show rows with expenses
+            // EXPENSES SECTION - Repairs & Maintenance shown as its own separate cost
             html += `<tr><td colspan="4" style="background-color: var(--header-bg); font-weight: 600; padding: 6px;">EXPENSES</td></tr>`;
-            const expenseRows = appData.rows.filter(row => 
-                parseFloat(row.repairs) > 0 || parseFloat(row.insurance) > 0 || parseFloat(row.keyo) > 0
-            );
-            if (expenseRows.length > 0) {
-                expenseRows.forEach(row => {
-                    const expenseAmount = (parseFloat(row.repairs) || 0) + (parseFloat(row.insurance) || 0) + (parseFloat(row.keyo) || 0);
-                    if (expenseAmount > 0) {
-                        html += `
-                            <tr>
-                                <td style="font-size: 10px;">${row.date || '-'}</td>
-                                <td style="font-size: 10px;">${row.company || '-'}</td>
-                                <td style="font-size: 10px;">${row.description || '-'}</td>
-                                <td style="font-weight: 500; font-size: 10px;">£${expenseAmount.toFixed(2)}</td>
+            const totalRepairsCost = parseFloat(calculateColumnTotal('repairs')) || 0;
+            const totalInsuranceKeyo = (parseFloat(calculateColumnTotal('insurance')) || 0) + (parseFloat(calculateColumnTotal('keyo')) || 0);
+
+            // Repairs & Maintenance (separate)
+            html += `<tr><td colspan="4" style="font-weight: 600; padding: 6px; font-size: 10px; color: var(--primary-color); border-bottom: 1px solid var(--border-color);">Repairs &amp; Maintenance</td></tr>`;
+            const repairRows = appData.rows.filter(row => parseFloat(row.repairs) > 0);
+            if (repairRows.length > 0) {
+                repairRows.forEach(row => {
+                    html += `
+                        <tr>
+                            <td style="font-size: 10px;">${row.date || '-'}</td>
+                            <td style="font-size: 10px;">${row.company || '-'}</td>
+                            <td style="font-size: 10px;">${row.description || '-'}</td>
+                            <td style="font-weight: 500; font-size: 10px;">£${parseFloat(row.repairs).toFixed(2)}</td>
                         </tr>
-                        `;
-                    }
+                    `;
                 });
                 html += `
                     <tr style="background-color: color-mix(in srgb, var(--primary-color) 10%, transparent);">
-                        <td colspan="3" style="font-weight: 600; padding: 6px; font-size: 10px;">Total Expenses</td>
-                        <td style="font-weight: 600; padding: 6px; font-size: 10px;">£${totalExpenses.toFixed(2)}</td>
+                        <td colspan="3" style="font-weight: 600; padding: 6px; font-size: 10px;">Total Repairs &amp; Maintenance</td>
+                        <td style="font-weight: 600; padding: 6px; font-size: 10px;">£${totalRepairsCost.toFixed(2)}</td>
                     </tr>
                 `;
             } else {
-                html += `<tr><td colspan="4" style="text-align: center; color: var(--secondary-color); padding: 6px; font-size: 10px;">No expenses</td></tr>`;
+                html += `<tr><td colspan="4" style="text-align: center; color: var(--secondary-color); padding: 6px; font-size: 10px;">No repairs &amp; maintenance costs</td></tr>`;
             }
+
+            // Insurance & Keyo Estates (other expenses)
+            html += `<tr><td colspan="4" style="font-weight: 600; padding: 6px; font-size: 10px; color: var(--primary-color); border-bottom: 1px solid var(--border-color);">Insurance &amp; Keyo Estates</td></tr>`;
+            const otherExpenseRows = appData.rows.filter(row =>
+                (parseFloat(row.insurance) || 0) + (parseFloat(row.keyo) || 0) > 0
+            );
+            if (otherExpenseRows.length > 0) {
+                otherExpenseRows.forEach(row => {
+                    const expenseAmount = (parseFloat(row.insurance) || 0) + (parseFloat(row.keyo) || 0);
+                    html += `
+                        <tr>
+                            <td style="font-size: 10px;">${row.date || '-'}</td>
+                            <td style="font-size: 10px;">${row.company || '-'}</td>
+                            <td style="font-size: 10px;">${row.description || '-'}</td>
+                            <td style="font-weight: 500; font-size: 10px;">£${expenseAmount.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+                html += `
+                    <tr style="background-color: color-mix(in srgb, var(--primary-color) 10%, transparent);">
+                        <td colspan="3" style="font-weight: 600; padding: 6px; font-size: 10px;">Total Insurance &amp; Keyo Estates</td>
+                        <td style="font-weight: 600; padding: 6px; font-size: 10px;">£${totalInsuranceKeyo.toFixed(2)}</td>
+                    </tr>
+                `;
+            } else {
+                html += `<tr><td colspan="4" style="text-align: center; color: var(--secondary-color); padding: 6px; font-size: 10px;">No insurance or Keyo Estates costs</td></tr>`;
+            }
+
+            // Combined expenses total
+            html += `
+                <tr style="background-color: color-mix(in srgb, var(--primary-color) 20%, transparent);">
+                    <td colspan="3" style="font-weight: 700; padding: 6px; font-size: 10px;">Total Expenses</td>
+                    <td style="font-weight: 700; padding: 6px; font-size: 10px;">£${totalExpenses.toFixed(2)}</td>
+                </tr>
+            `;
             
             // HRMC PAYMENTS SECTION (Excluded from calculations)
             html += `<tr><td colspan="4" style="background-color: color-mix(in srgb, var(--accent-color) 10%, transparent); font-weight: 600; padding: 6px; color: var(--accent-color);">HRMC PAYMENTS (Excluded from Calculations)</td></tr>`;
@@ -3569,6 +3604,14 @@
                 <tr class="summary-row">
                     <td colspan="3" style="font-size: 11px;"><strong>Total Income</strong></td>
                     <td style="font-size: 11px;"><strong>${totalIncome > 0 ? '£' + totalIncome.toFixed(2) : '£0.00'}</strong></td>
+                </tr>
+                <tr class="summary-row">
+                    <td colspan="3" style="font-size: 11px;"><strong>Repairs &amp; Maintenance</strong></td>
+                    <td style="font-size: 11px;"><strong>${'£' + totalRepairsCost.toFixed(2)}</strong></td>
+                </tr>
+                <tr class="summary-row">
+                    <td colspan="3" style="font-size: 11px;"><strong>Insurance &amp; Keyo Estates</strong></td>
+                    <td style="font-size: 11px;"><strong>${'£' + totalInsuranceKeyo.toFixed(2)}</strong></td>
                 </tr>
                 <tr class="summary-row">
                     <td colspan="3" style="font-size: 11px;"><strong>Total Expenses</strong></td>
@@ -4032,30 +4075,56 @@
                 summaryHtml += `<tr><td colspan="4" style="text-align:center; color:#666; padding:6px; font-style:italic; border-bottom:1px solid #e2e8f0;">No other income</td></tr>`;
             }
 
-            // EXPENSES SECTION
+            // EXPENSES SECTION - Repairs & Maintenance shown as its own separate cost
             summaryHtml += `<tr><td colspan="4" style="background:#f1f5f9; font-weight:600; padding:6px; border-bottom:1px solid #e2e8f0;">EXPENSES</td></tr>`;
-            const expenseRows = appData.rows.filter(row =>
-                parseFloat(row.repairs) > 0 || parseFloat(row.insurance) > 0 || parseFloat(row.keyo) > 0
-            );
-            if (expenseRows.length > 0) {
-                expenseRows.forEach(row => {
-                    const expenseAmount = (parseFloat(row.repairs) || 0) + (parseFloat(row.insurance) || 0) + (parseFloat(row.keyo) || 0);
-                    if (expenseAmount > 0) {
-                        summaryHtml += `<tr>
-                            <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.date || '-'}</td>
-                            <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.company || '-'}</td>
-                            <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.description || '-'}</td>
-                            <td style="padding:4px; border-bottom:1px solid #e2e8f0; font-weight:500;">£${expenseAmount.toFixed(2)}</td>
-                        </tr>`;
-                    }
+            const repairsCostTotal = totalRepairs;
+            const insuranceKeyoTotal = totalInsurance + totalKeyo;
+
+            summaryHtml += `<tr><td colspan="4" style="font-weight:600; padding:6px; color:#1e3a8a; border-bottom:1px solid #e2e8f0;">Repairs &amp; Maintenance</td></tr>`;
+            const repairRowsRpt = appData.rows.filter(row => parseFloat(row.repairs) > 0);
+            if (repairRowsRpt.length > 0) {
+                repairRowsRpt.forEach(row => {
+                    summaryHtml += `<tr>
+                        <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.date || '-'}</td>
+                        <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.company || '-'}</td>
+                        <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.description || '-'}</td>
+                        <td style="padding:4px; border-bottom:1px solid #e2e8f0; font-weight:500;">£${parseFloat(row.repairs).toFixed(2)}</td>
+                    </tr>`;
                 });
                 summaryHtml += `<tr style="background:#dbeafe;">
-                    <td colspan="3" style="font-weight:600; padding:6px; border-bottom:1px solid #e2e8f0;">Total Expenses</td>
-                    <td style="font-weight:600; padding:6px; border-bottom:1px solid #e2e8f0;">£${totalExpenses.toFixed(2)}</td>
+                    <td colspan="3" style="font-weight:600; padding:6px; border-bottom:1px solid #e2e8f0;">Total Repairs &amp; Maintenance</td>
+                    <td style="font-weight:600; padding:6px; border-bottom:1px solid #e2e8f0;">£${repairsCostTotal.toFixed(2)}</td>
                 </tr>`;
             } else {
-                summaryHtml += `<tr><td colspan="4" style="text-align:center; color:#666; padding:6px; font-style:italic; border-bottom:1px solid #e2e8f0;">No expenses</td></tr>`;
+                summaryHtml += `<tr><td colspan="4" style="text-align:center; color:#666; padding:6px; font-style:italic; border-bottom:1px solid #e2e8f0;">No repairs &amp; maintenance costs</td></tr>`;
             }
+
+            summaryHtml += `<tr><td colspan="4" style="font-weight:600; padding:6px; color:#1e3a8a; border-bottom:1px solid #e2e8f0;">Insurance &amp; Keyo Estates</td></tr>`;
+            const otherExpenseRowsRpt = appData.rows.filter(row =>
+                (parseFloat(row.insurance) || 0) + (parseFloat(row.keyo) || 0) > 0
+            );
+            if (otherExpenseRowsRpt.length > 0) {
+                otherExpenseRowsRpt.forEach(row => {
+                    const expenseAmount = (parseFloat(row.insurance) || 0) + (parseFloat(row.keyo) || 0);
+                    summaryHtml += `<tr>
+                        <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.date || '-'}</td>
+                        <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.company || '-'}</td>
+                        <td style="padding:4px; border-bottom:1px solid #e2e8f0;">${row.description || '-'}</td>
+                        <td style="padding:4px; border-bottom:1px solid #e2e8f0; font-weight:500;">£${expenseAmount.toFixed(2)}</td>
+                    </tr>`;
+                });
+                summaryHtml += `<tr style="background:#dbeafe;">
+                    <td colspan="3" style="font-weight:600; padding:6px; border-bottom:1px solid #e2e8f0;">Total Insurance &amp; Keyo Estates</td>
+                    <td style="font-weight:600; padding:6px; border-bottom:1px solid #e2e8f0;">£${insuranceKeyoTotal.toFixed(2)}</td>
+                </tr>`;
+            } else {
+                summaryHtml += `<tr><td colspan="4" style="text-align:center; color:#666; padding:6px; font-style:italic; border-bottom:1px solid #e2e8f0;">No insurance or Keyo Estates costs</td></tr>`;
+            }
+
+            summaryHtml += `<tr style="background:#bfdbfe;">
+                <td colspan="3" style="font-weight:700; padding:6px; border-bottom:1px solid #e2e8f0;">Total Expenses</td>
+                <td style="font-weight:700; padding:6px; border-bottom:1px solid #e2e8f0;">£${totalExpenses.toFixed(2)}</td>
+            </tr>`;
 
             // HRMC PAYMENTS SECTION
             summaryHtml += `<tr><td colspan="4" style="background:#fee2e2; font-weight:600; padding:6px; color:#dc2626; border-bottom:1px solid #e2e8f0;">HRMC PAYMENTS (Excluded from Calculations)</td></tr>`;
@@ -4093,6 +4162,14 @@
                 <tr style="background:#f8fafc;">
                     <td colspan="3" style="padding:6px; font-weight:600; font-size:11px; border-bottom:1px solid #e2e8f0;">Total Income</td>
                     <td style="padding:6px; font-weight:600; font-size:11px; border-bottom:1px solid #e2e8f0;">£${totalIncome.toFixed(2)}</td>
+                </tr>
+                <tr style="background:#f8fafc;">
+                    <td colspan="3" style="padding:6px; font-weight:600; font-size:11px; border-bottom:1px solid #e2e8f0;">Repairs &amp; Maintenance</td>
+                    <td style="padding:6px; font-weight:600; font-size:11px; border-bottom:1px solid #e2e8f0;">£${totalRepairs.toFixed(2)}</td>
+                </tr>
+                <tr style="background:#f8fafc;">
+                    <td colspan="3" style="padding:6px; font-weight:600; font-size:11px; border-bottom:1px solid #e2e8f0;">Insurance &amp; Keyo Estates</td>
+                    <td style="padding:6px; font-weight:600; font-size:11px; border-bottom:1px solid #e2e8f0;">£${(totalInsurance + totalKeyo).toFixed(2)}</td>
                 </tr>
                 <tr style="background:#f8fafc;">
                     <td colspan="3" style="padding:6px; font-weight:600; font-size:11px; border-bottom:1px solid #e2e8f0;">Total Expenses</td>
